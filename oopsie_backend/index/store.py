@@ -28,6 +28,21 @@ def episode_key(dataset_repo: str, repo_path: str) -> str:
     return hashlib.sha1(f"{dataset_repo}/{repo_path}".encode()).hexdigest()[:16]
 
 
+def rule_datasets(df: pl.DataFrame, configured) -> list[str]:
+    """Per row, the dataset whose rules in a mapping config apply.
+
+    That is the repo name without its namespace, taken from the original for a duplicate copy, or
+    the episode's ``lab_id`` when the repo has no entry in ``configured`` and the lab has one, as
+    for a collection repo that gathers episodes of many labs.
+    """
+    repos = dict(zip(df[KEY].to_list(), df["dataset_repo"].to_list()))
+    out = []
+    for key, repo, duplicate_of, lab in zip(df[KEY], df["dataset_repo"], df["duplicate_of"], df["lab_id"]):
+        dataset = (repos.get(duplicate_of) or repo or "").rsplit("/", 1)[-1]
+        out.append(lab if dataset not in configured and lab in configured else dataset)
+    return out
+
+
 @contextmanager
 def locked(path: Path) -> Iterator[None]:
     """Exclusive lock for a read-modify-write of the index at ``path``."""

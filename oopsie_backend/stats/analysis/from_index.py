@@ -137,9 +137,9 @@ def _log_histogram(values: pl.Series) -> list[int]:
 
 
 def episode_length(episodes: pl.DataFrame, labels: pl.DataFrame) -> dict:
-    """Entry 6: duration in seconds overall, per policy class, per outcome (with a log-binned histogram) and per
+    """Entry 6: duration in seconds overall, per policy group, per outcome (with a log-binned histogram) and per
     failure category."""
-    df = episodes.select(KEY, "duration_seconds", "policy_class").join(
+    df = episodes.select(KEY, "duration_seconds", "policy_group").join(
         labels.select(KEY, "outcome", "categories"), on=KEY, how="left"
     )
     per_category: dict[str, list[float]] = {}
@@ -148,7 +148,7 @@ def episode_length(episodes: pl.DataFrame, labels: pl.DataFrame) -> dict:
             per_category.setdefault(c, []).append(d)
     return {
         "overall": distribution(df["duration_seconds"]),
-        "policy_class": {str(k): distribution(g["duration_seconds"]) for (k,), g in df.group_by("policy_class")},
+        "policy_group": {str(k): distribution(g["duration_seconds"]) for (k,), g in df.group_by("policy_group")},
         "outcome": {str(k or MISSING): distribution(g["duration_seconds"]) for (k,), g in df.group_by("outcome")},
         "failure_category": {k: distribution(v) for k, v in per_category.items()},
         "outcome_histogram": {
@@ -182,9 +182,9 @@ def cameras(episodes: pl.DataFrame) -> dict:
 
 
 def policy_mix(episodes: pl.DataFrame) -> dict:
-    """Entry 9: episodes per policy class, frontier episodes per group, custom episodes per family."""
+    """Entry 9: episodes per policy group, frontier episodes per group, custom episodes per family."""
     return {
-        "policy_class": shares(c or MISSING for c in episodes["policy_class"].to_list()),
+        "policy_group": shares(c or MISSING for c in episodes["policy_group"].to_list()),
         "frontier_group": shares(episodes.filter(pl.col("policy_class") == "frontier")["frontier_group"].to_list()),
         "custom_family": shares(episodes.filter(pl.col("policy_class") == "custom")["policy_family"].to_list()),
     }
@@ -196,8 +196,8 @@ def control_setup(episodes: pl.DataFrame) -> dict:
     return {
         "action_space": shares(spaces, total=episodes.height),
         "control_freq": distribution(episodes["control_freq"]),
-        "control_freq_by_class": {
-            str(k): distribution(g["control_freq"]) for (k,), g in episodes.group_by("policy_class")
+        "control_freq_by_group": {
+            str(k): distribution(g["control_freq"]) for (k,), g in episodes.group_by("policy_group")
         },
     }
 
@@ -219,7 +219,7 @@ def data_growth(episodes: pl.DataFrame) -> dict:
 
 
 def composition_hours(episodes: pl.DataFrame, labels: pl.DataFrame, lang: Language | None) -> dict:
-    """Entry 46: episodes and hours per verb, arm, policy class and contributor outcome.
+    """Entry 46: episodes and hours per verb, arm, policy group and contributor outcome.
 
     In ``verbs`` an episode counts once for each distinct verb of its instruction, so verb hours
     add up to more than the total. ``verb_sets`` counts every episode once, under its distinct
@@ -243,7 +243,7 @@ def composition_hours(episodes: pl.DataFrame, labels: pl.DataFrame, lang: Langua
         "total_hours": sum(hours.values()),
         "arm": per(column("unified_arm")),
         "end_effector_type": per(column("end_effector_type")),
-        "policy_class": per(column("policy_class")),
+        "policy_group": per(column("policy_group")),
         "outcome": per({k: [outcome.get(k) or MISSING] for k in hours}),
     }
     if lang:

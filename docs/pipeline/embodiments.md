@@ -23,7 +23,7 @@ The layout is `single_arm` or `bimanual`, from the index's `biarm` column, prefi
 ## Mapping
 
 A recorded robot name is looked up in this order:
-1. `datasets.<dataset>.arm_aliases`: names for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original.
+1. `datasets.<dataset>.arm_aliases`: names for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original, and an episode of a repository without an entry, such as a test set that gathers episodes of many labs, uses its `lab_id`.
 2. `arm_aliases`: names for every dataset.
 3. `arms`: a recorded name that is itself a unified arm name maps to itself.
 

@@ -38,6 +38,7 @@ arms:
   - rainbow_rby1
   - galaxea_r1_pro
   - agibot_g2
+  - dexmate_vega
   - unitree_g1
 
 end_effector_types:
@@ -89,6 +90,7 @@ end_effectors:
 arm_aliases:
   franka_droid: franka_panda
   franka_research_3: franka_fr3
+  Franka Panda: franka_panda
   Franka Research 3: franka_fr3
   franka_fr3_left_panda_right: [franka_fr3, franka_panda]
   franka_xhand: unknown                                   # Panda or FR3 not recorded
@@ -136,6 +138,7 @@ arm_aliases:
   rainbow_rby1m: rainbow_rby1
   Galaxea R1 Pro (real robot): galaxea_r1_pro
   agibot_g2_t2v2_crsB: agibot_g2
+  Dexmate Vega: dexmate_vega
   egoverse_bimanual: unknown
 
 end_effector_aliases:
@@ -143,6 +146,7 @@ end_effector_aliases:
   franka_hand_gelsight_mini: franka_hand
   franka_hand_with_umifinger: franka_hand
   franka_toloka_claws_v0: franka_hand
+  "Franka two-finger gripper; exact hardware model not archived": franka_hand
   robotiq_2f85: robotiq_2f_85
   Robotiq 2f 85 with attached spatula: robotiq_2f_85
   widow_x_gripper: widowx_gripper
@@ -164,6 +168,7 @@ end_effector_aliases:
   yam_parallel_gripper: yam_gripper
   yam_parallel_jaw_gripper: yam_gripper
   yam_linear_4310: yam_gripper
+  yam_linear_gripper: yam_gripper
   bi_yam_follower_grippers: yam_gripper
   YAM standard linear gripper: yam_gripper
   agilex_piper_gripper: piper_gripper
@@ -182,6 +187,7 @@ end_effector_aliases:
   finray gripper: umi_finray
   faive_hand_v1: faive_hand
   sharpa_hand_22dof: sharpa_hand
+  Sharpa dexterous hands: sharpa_hand
   wuji_hand_2: wuji_hand
   wuji_hand_20dof: wuji_hand
   inspire_hand_6dof: inspire_hand

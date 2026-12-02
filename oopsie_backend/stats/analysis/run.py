@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"render: {path} -> {render.render_file(path)}", file=sys.stderr)
         return 0
     cfg = common.load_config(args.config)
-    episodes = episodes_of(args.index)
+    episodes = common.with_policy_group(episodes_of(args.index), cfg)
     if args.group == "index":
         write_report(args.out, "index", episodes.height, from_index.compute(episodes, cfg, not args.no_language))
     elif args.group == "annotations":

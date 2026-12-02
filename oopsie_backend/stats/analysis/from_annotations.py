@@ -159,10 +159,18 @@ def _segment_lists(segments: pl.DataFrame) -> dict[tuple[str, str], list[tuple[f
     return out
 
 
-def time_until_failure(labels: pl.DataFrame, segments: pl.DataFrame) -> dict:
+def time_until_failure(labels: pl.DataFrame, segments: pl.DataFrame, full_episode: dict) -> dict:
     """Entry 14: start of the first segment over the episode duration, overall (with a histogram of
-    ``TIMING_BINS`` equal bins over 0–1) and per policy class."""
-    first = segments.group_by(KEY, "annotator").agg(pl.col("start").min())
+    ``TIMING_BINS`` equal bins over 0–1) and per policy group. Annotations with a segment that covers the full
+    episode (``full_episode`` start and end shares) are left out and counted in ``full_episode_left_out``."""
+    durations = labels.select(KEY, pl.col("source").alias("annotator"), "duration_seconds").unique([KEY, "annotator"])
+    spans = segments.join(durations, on=[KEY, "annotator"], how="inner").with_columns(
+        full=(pl.col("start") < full_episode["start"] * pl.col("duration_seconds"))
+        & (pl.col("end") >= full_episode["end"] * pl.col("duration_seconds"))
+    )
+    first = spans.group_by(KEY, "annotator").agg(pl.col("start").min(), pl.col("full").any())
+    left_out = int(first["full"].sum())
+    first = first.filter(~pl.col("full")).drop("full")
     df = labels.join(first, left_on=[KEY, "source"], right_on=[KEY, "annotator"], how="inner").with_columns(
         (pl.col("start") / pl.col("duration_seconds")).clip(0, 1).alias("relative")
     )
@@ -171,7 +179,8 @@ def time_until_failure(labels: pl.DataFrame, segments: pl.DataFrame) -> dict:
     return {
         "overall": distribution(df["relative"]),
         "histogram": [histogram.get(i, 0) for i in range(TIMING_BINS)],
-        "policy_class": {str(k): distribution(g["relative"]) for (k,), g in df.group_by("policy_class")},
+        "policy_group": {str(k): distribution(g["relative"]) for (k,), g in df.group_by("policy_group")},
+        "full_episode_left_out": {"annotations": left_out, "share": left_out / (left_out + df.height) if df.height else None},
     }
 
 
@@ -209,7 +218,7 @@ def recovery(labels: pl.DataFrame, segments: pl.DataFrame, min_n: int) -> dict:
             per_category[str(cat or UNCATEGORIZED)] = share(g)
     return {
         "overall": share(df),
-        "policy_class": {str(k): share(g) for (k,), g in df.group_by("policy_class") if g.height >= min_n},
+        "policy_group": {str(k): share(g) for (k,), g in df.group_by("policy_group") if g.height >= min_n},
         "category": per_category,
     }
 
@@ -473,7 +482,7 @@ def annotator_bias(labels: pl.DataFrame, segments: pl.DataFrame) -> dict:
 
 
 def failures_without_segment(labels: pl.DataFrame, segments: pl.DataFrame) -> dict:
-    """Entry 37: share of failed episodes without a segment per policy class; incomplete episodes counted apart."""
+    """Entry 37: share of failed episodes without a segment per policy group; incomplete episodes counted apart."""
     df = _segment_counts(labels, segments)
     f = df.filter(pl.col("outcome") == FAILURE)
 
@@ -483,7 +492,7 @@ def failures_without_segment(labels: pl.DataFrame, segments: pl.DataFrame) -> di
 
     return {
         "overall": share(f),
-        "policy_class": {str(k): share(g) for (k,), g in f.group_by("policy_class")},
+        "policy_group": {str(k): share(g) for (k,), g in f.group_by("policy_group")},
         "incomplete": int((df["outcome"] == INCOMPLETE).sum()),
     }
 
@@ -696,7 +705,7 @@ def compute(
     contributors = contributor_labels(episodes.filter(pl.col(KEY).is_in(outcomes[KEY].unique().to_list())))
     scores = episode_scores(labels, segments)
     out.update({
-        "14_time_until_failure": time_until_failure(labels, segments),
+        "14_time_until_failure": time_until_failure(labels, segments, cfg["full_episode_segment"]),
         "17_segments_per_episode": segments_per_episode(labels, segments),
         "19_recovery": recovery(labels, segments, min_n),
         "27_contributor_agreement": contributor_agreement(labels, contributors),

@@ -243,15 +243,15 @@ def signatures_by_category(feats: pl.DataFrame, labels: pl.DataFrame, min_n: int
 
 
 def failed_vs_successful(feats: pl.DataFrame, labels: pl.DataFrame, episodes: pl.DataFrame, min_n: int) -> dict:
-    """Entry 40: feature medians of failed and successful episodes within each policy class and lab."""
+    """Entry 40: feature medians of failed and successful episodes within each policy group and lab."""
     df = feats.join(labels.select(KEY, "outcome"), on=KEY).join(
-        episodes.select(KEY, "policy_class", "lab_id"), on=KEY
+        episodes.select(KEY, "policy_group", "lab_id"), on=KEY
     ).with_columns(
         pl.when(pl.col("outcome") == FAILURE).then(pl.lit("failed"))
         .when(pl.col("outcome").is_in(SUCCESS_OUTCOMES)).then(pl.lit("successful")).alias("group")
     ).filter(pl.col("group").is_not_null())
     out = {}
-    for column in ("policy_class", "lab_id"):
+    for column in ("policy_group", "lab_id"):
         per = {}
         for (value,), g in df.group_by(column):
             sizes = dict(g.group_by("group").len().iter_rows())

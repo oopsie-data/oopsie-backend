@@ -11,6 +11,19 @@ spacy_model: en_core_web_sm
 top_verbs: 15            # verbs shown per group and used for the task × failure shares
 top_objects: 15
 
+# Policy groups of the per-policy breakdowns: each group lists the policy classes of configs/policies.yaml it
+# merges. Classes not listed (unknown) keep their name.
+policy_groups:
+  rollout: [frontier, custom, mixed]
+  teleop: [teleop]
+  rl: [rl]
+  dagger: [dagger]
+  scripted: [scripted]
+
+# Failure onset (entry 14) leaves out annotations with a segment that covers the full episode: one that starts
+# before `start` and ends after `end`, as shares of the episode duration.
+full_episode_segment: {start: 0.05, end: 0.9}
+
 # Groups smaller than this are left out of share comparisons and listed instead.
 min_group_episodes: 50
 

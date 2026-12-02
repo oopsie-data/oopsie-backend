@@ -3,11 +3,12 @@
 Usage:
     uv run oopsie index camera-names --index episode_index.parquet
 
-Reads the index's ``dataset_repo``, ``cameras``, ``robot_name``, ``biarm`` and
-``duplicate_of`` columns and writes, for every episode, ``unified_cameras`` (``{camera, name}`` per source camera; ``name`` is
+Reads the index's ``dataset_repo``, ``cameras``, ``robot_name``, ``biarm``,
+``duplicate_of`` and ``lab_id`` columns and writes, for every episode, ``unified_cameras`` (``{camera, name}`` per source camera; ``name`` is
 null for a camera left out) and ``camera_name_issues``: cameras without a name, cameras
 marked ``unknown``, and unified names that two cameras of one episode share. A
-duplicate copy is named by the dataset of its original.
+duplicate copy is named by the dataset of its original, and an episode of a repo without
+rules of its own, such as a test set that gathers many labs, by its ``lab_id``.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from pathlib import Path
 import polars as pl
 import yaml
 
-from oopsie_backend.index.store import DEFAULT_INDEX, KEY, read_index, update_columns
+from oopsie_backend.index.store import DEFAULT_INDEX, KEY, read_index, rule_datasets, update_columns
 
 CAMERA_NAMES_CONFIG = Path(__file__).resolve().parent.parent.parent / "configs" / "camera_names.yaml"
 UNKNOWN = "unknown"
@@ -29,7 +30,7 @@ UNIFIED_TYPE = pl.List(pl.Struct({"camera": pl.String, "name": pl.String}))
 SCHEMA = {KEY: pl.String, "unified_cameras": UNIFIED_TYPE, "camera_name_issues": pl.List(pl.String)}
 COLUMNS = ["unified_cameras", "camera_name_issues"]
 INPUTS = ["dataset_repo", "cameras", "robot_name", "biarm"]
-OPTIONAL = {"duplicate_of": pl.String}
+OPTIONAL = {"duplicate_of": pl.String, "lab_id": pl.String}
 WRISTS = ("wrist_left", "wrist_right")
 
 
@@ -87,11 +88,8 @@ def unify(
 
 
 def camera_names_frame(df: pl.DataFrame, cfg: dict) -> pl.DataFrame:
-    repos = dict(zip(df[KEY].to_list(), df["dataset_repo"].to_list()))
     rows = []
-    for r in df.iter_rows(named=True):
-        repo = repos.get(r["duplicate_of"]) or r["dataset_repo"]
-        dataset = (repo or "").rsplit("/", 1)[-1]
+    for dataset, r in zip(rule_datasets(df, cfg.get("datasets") or {}), df.iter_rows(named=True)):
         unified, issues = unify(dataset, r["robot_name"], r["cameras"] or [], r["biarm"], cfg)
         rows.append({KEY: r[KEY], "unified_cameras": unified, "camera_name_issues": issues})
     return pl.DataFrame(rows, schema=SCHEMA)

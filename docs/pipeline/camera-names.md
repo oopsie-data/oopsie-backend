@@ -27,7 +27,7 @@ Two suffixes extend a name:
 
 A camera's unified name is looked up in this order:
 1. `datasets.<dataset>.robots.<robot_name>`: names for one robot setup of a dataset, for datasets whose setups use one camera name for different views.
-2. `datasets.<dataset>`: names for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original.
+2. `datasets.<dataset>`: names for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original, and an episode of a repository without an entry, such as a test set that gathers episodes of many labs, uses its `lab_id`.
 3. `biarm_aliases`: names for bimanual episodes. `left` and `right` are wrist cameras on bimanual robots and exterior cameras on single-arm robots.
 4. `aliases`: names for every dataset.
 
