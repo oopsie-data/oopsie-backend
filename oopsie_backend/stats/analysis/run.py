@@ -2,14 +2,14 @@
 
 Usage:
     uv run oopsie stats analysis index --index episode_index.parquet --out reports/analysis/index.json
-    uv run oopsie stats analysis annotations --index episode_index.parquet [--batch NAME ...] --out reports/analysis/annotations.json
+    uv run oopsie stats analysis annotations --index episode_index.parquet [--batch eval|train] --out reports/analysis/annotations.json
     uv run oopsie stats analysis features --index episode_index.parquet --data-dir <mirror> --out <features.parquet> [--segments]
     uv run oopsie stats analysis data --index episode_index.parquet --features <features.parquet> --out reports/analysis/data.json
     uv run oopsie stats analysis render reports/analysis/*.json
 
 ``index`` uses the episode index alone. ``annotations`` reads the annotators' returns with
 failure segments from the index's ``annotation_*`` columns (``from_annotations``), of every
-batch or of the ``--batch`` names. ``features`` reads the episode files and writes
+kind of bundle or of the ``--batch`` kinds (``eval``, ``train``). ``features`` reads the episode files and writes
 their action features, and with ``--segments`` around every annotated segment start; ``data`` turns
 them into statistics. Every group covers contributed episodes only (``common.contributed``)
 and needs the index columns of the embodiment and policy stages. The language entries
@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         if name in ("index", "annotations"):
             p.add_argument("--no-language", action="store_true", help="Leave out the entries that parse instructions")
         if name == "annotations":
-            p.add_argument("--batch", nargs="+", metavar="NAME", help="Annotation batches to include; default all")
+            p.add_argument("--batch", nargs="+", metavar="NAME", help="Bundle kinds to include (eval, train); default all")
         if name == "features":
             p.add_argument("--segments", action="store_true", help="Also compute features around every annotated segment start")
         if name == "features":
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"render: {path} -> {render.render_file(path)}", file=sys.stderr)
         return 0
     cfg = common.load_config(args.config)
-    episodes = episodes_of(args.index)
+    episodes = common.with_policy_group(episodes_of(args.index), cfg)
     if args.group == "index":
         write_report(args.out, "index", episodes.height, from_index.compute(episodes, cfg, not args.no_language))
     elif args.group == "annotations":

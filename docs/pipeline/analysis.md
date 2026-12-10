@@ -15,7 +15,7 @@ The dataset analysis computes the statistics for the Oopsie-Data paper, as plann
 
 Both stages are manual because the nightly job does not install the `analysis` extra. The `data` group reads every episode file and runs only as a command.
 
-All groups need the index columns of the embodiment, policy and camera name stages. Settings, such as the embedding model, the similarity thresholds, the verb synonyms and the feature thresholds, are in `configs/analysis.yaml`.
+All groups need the index columns of the embodiment, policy and camera name stages. Settings, such as the embedding model, the similarity thresholds, the verb synonyms and the feature thresholds, are in `configs/analysis.yaml`. Breakdowns by policy use `policy_group`, which merges the policy classes into the groups of `policy_groups` there (frontier, custom and mixed into `rollout`).
 
 ## Installation
 
@@ -31,7 +31,7 @@ The embedding model is downloaded on first use into the Hugging Face cache (`HF_
 
 ```bash
 uv run oopsie stats analysis index --index episode_index.parquet --out reports/analysis/index.json
-uv run oopsie stats analysis annotations --index episode_index.parquet [--batch NAME ...] --out reports/analysis/annotations.json
+uv run oopsie stats analysis annotations --index episode_index.parquet [--batch eval|train] --out reports/analysis/annotations.json
 uv run oopsie stats analysis features --index episode_index.parquet --data-dir <mirror> --out <features.parquet> [--segments]
 uv run oopsie stats analysis data --index episode_index.parquet --features <features.parquet> --out reports/analysis/data.json
 uv run oopsie stats analysis render reports/analysis/*.json
@@ -52,11 +52,11 @@ Task clusters merge instructions whose sentence embeddings reach a cosine simila
 
 ## Episode length
 
-Entry 6 summarizes `duration_seconds` overall, per policy class, per contributor outcome and per failure category. `outcome_histogram` also counts the episodes of each outcome in 40 log-spaced bins from 1 s to 1,000 s; shorter and longer episodes fall into the end bins.
+Entry 6 summarizes `duration_seconds` overall, per policy group, per contributor outcome and per failure category. `outcome_histogram` also counts the episodes of each outcome in 40 log-spaced bins from 1 s to 1,000 s; shorter and longer episodes fall into the end bins.
 
 ## Composition hours
 
-Entry 46 sums `duration_seconds` into episodes and hours per verb, robot arm (`unified_arm`), end effector type, policy class and contributor outcome. In `verbs` an episode counts once for each of its distinct verbs; `verb_sets` counts it once under all its verbs joined by `+`, so that verbs can be grouped without counting an episode twice.
+Entry 46 sums `duration_seconds` into episodes and hours per verb, robot arm (`unified_arm`), end effector type, policy group and contributor outcome. In `verbs` an episode counts once for each of its distinct verbs; `verb_sets` counts it once under all its verbs joined by `+`, so that verbs can be grouped without counting an episode twice.
 
 ## Labels
 
@@ -66,13 +66,13 @@ Contributors mostly upload balanced sets of successes and failures, so the repor
 
 ## Annotator returns
 
-The `annotations` group and the segment windows of the `features` group read the collected annotations from the index's `annotation_*` columns ([index](../reference/index-columns.md#annotation)), which `oopsie annotation pipeline index` writes. Every batch counts unless `--batch` names some. Each annotator's latest record of an episode counts. Records made on a returned copy whose `content_hash` differs from the episode's current one are left out, since the episode changed after it was annotated. So are the records the annotation flags mark unusable (`annotation_unusable`), such as those of an annotator who could not watch the video. The index keeps all of these records.
+The `annotations` group and the segment windows of the `features` group read the collected annotations from the index's `annotation_*` columns ([index](../reference/index-columns.md#annotation)), which `oopsie annotation pipeline index` writes. Both kinds of bundle count unless `--batch` names `eval` or `train`. Each annotator's latest record of an episode counts. Records whose watched videos differ from the episode's current ones are left out, since the episode changed after it was annotated. So are the records the annotation flags mark unusable (`annotation_unusable`), such as those of an annotator who could not watch the video. The index keeps all of these records.
 
 Outcomes are `failure`, `success`, `success_suboptimal`, `success_side_effect` and `incomplete` (the robot acted correctly but the episode ended before the task was done).
 
 Entry 17 counts segments per label and per episode; an episode's count is the lower median of its annotators' counts, so an episode counts k failures only when at least half of its annotators mark k or more segments.
 
-Entry 14 divides the start of an annotator's first segment by the episode duration and also reports it as a histogram of 20 equal bins over 0–1.
+Entry 14 divides the start of an annotator's first segment by the episode duration and also reports it as a histogram of 20 equal bins over 0–1. Annotations with a segment that covers the full episode (starting in its first 5% and ending after 90%, `full_episode_segment` in `configs/analysis.yaml`) are left out, since their first failure has no start; `full_episode_left_out` counts them.
 
 Segment bounds are inclusive frame indices in the index and are converted to seconds, `start / control_freq` and `(end + 1) / control_freq`. A segment with several categories is paired once, with its categories joined by `+`.
 

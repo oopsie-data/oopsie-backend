@@ -54,6 +54,13 @@ def load_config(path: Path = ANALYSIS_CONFIG) -> dict:
     return yaml.safe_load(path.read_text()) or {}
 
 
+def with_policy_group(episodes: pl.DataFrame, cfg: dict) -> pl.DataFrame:
+    """Adds ``policy_group``, the group of ``policy_class`` in the config's ``policy_groups``; unlisted classes keep
+    their name."""
+    groups = {cls: group for group, classes in cfg["policy_groups"].items() for cls in classes}
+    return episodes.with_columns(policy_group=pl.col("policy_class").replace(groups))
+
+
 def contributed(index: pl.DataFrame) -> pl.DataFrame:
     """Readable, on-disk contributed episodes that are neither a duplicate copy, critical nor excluded by the annotation flags."""
     df = index.filter(

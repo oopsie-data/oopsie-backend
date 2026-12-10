@@ -13,13 +13,13 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import polars as pl
 import yaml
 
 from oopsie_backend.common import shards
+from oopsie_backend.common.pools import process_pool
 from oopsie_backend.common.progress import Progress
 from oopsie_backend.common.repos import DEFAULT_DATA_DIR, episode_path
 from oopsie_backend.common.staging import chunks, stage_episodes, unstage_episodes
@@ -41,7 +41,7 @@ def _log(message: str) -> None:
 
 def gripper_extents(jobs: list[tuple[str, Path]], workers: int) -> list[tuple[str, tuple[float, float] | None]]:
     """``(robot, (min, max))`` of the gripper position of every ``(robot, path)``."""
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with process_pool(max_workers=workers) as pool:
         return list(pool.map(gripper_job, jobs, chunksize=16))
 
 
@@ -68,7 +68,7 @@ def unify_rows(
     results = []
     progress = Progress(len(rows), "episode(s) unified")
     use_index_timing = not has_action_or_state(recipe)
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with process_pool(max_workers=workers) as pool:
         for chunk in chunks(rows) if stage_dir is not None else [rows]:
             episodes = [(r["dataset_repo"], r["repo_path"]) for r in chunk]
             read_dir = stage_episodes(data_dir, stage_dir, episodes, workers) if stage_dir is not None else data_dir
@@ -132,7 +132,11 @@ def unify_all(
     stage_dir: Path | None = None,
     shard_dir: Path | None = None,
 ) -> pl.DataFrame:
-    """Unify every selected episode; with ``shard_dir``, on every node of the job."""
+    """Unify every selected episode; with ``shard_dir``, on every node of the job.
+
+    The gripper extents pass reads only the gripper datasets, straight from ``data_dir``; staging
+    would copy every h5 and its videos for it.
+    """
     episodes_dir.mkdir(parents=True, exist_ok=True)
     rows = list(selected.iter_rows(named=True))
     uhash = unify_hash(recipe)

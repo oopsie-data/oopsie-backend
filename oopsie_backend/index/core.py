@@ -6,7 +6,8 @@ Archive and infra repos (``configs/repositories.yaml``) are not indexed;
 external datasets are indexed as ``external`` with ``public = false``. A file is re-read
 only when its size or modification time changed. File hashes come from the Hub
 listing: ``sha256`` for LFS files and the git object id for all files.
-``lab_id`` is mapped to its canonical name from ``configs/lab_ids.yaml``.
+``lab_id`` is the canonical name of the h5's ``lab_id`` (``raw_lab_id``) from
+``configs/lab_ids.yaml``, recomputed on every build so alias changes reach every row.
 ``content_hash`` hashes the action and robot state arrays, so copies of an
 episode share it; ``preqa.duplicate_episodes`` uses it to mark duplicates.
 """
@@ -15,25 +16,29 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 import h5py
 import numpy as np
 import polars as pl
 from oopsie_data_tools.annotation_tool.annotation_schema import read_annotation_attrs
 
-from oopsie_backend.common.h5 import _n_timesteps, _profile, _s, _str_list, find_h5
+from oopsie_backend.common.h5 import H5_SUFFIXES, _n_timesteps, _profile, _s, _str_list
 from oopsie_backend.common.hf import hub_files
+from oopsie_backend.common.pools import process_pool
 from oopsie_backend.common.repos import (
     CONTRIBUTOR,
     EPISODE_KINDS,
     HF_ORG,
     PUBLIC_EXCLUDED_LABS,
+    canonical_lab_id,
     data_root,
     import_dataset_id,
     is_local_import,
@@ -75,6 +80,7 @@ CORE_SCHEMA = {
     "schema": pl.String,
     "episode_id": pl.String,
     "lab_id": pl.String,
+    "raw_lab_id": pl.String,
     "operator_name": pl.String,
     "language_instruction": pl.String,
     "task": pl.String,
@@ -107,7 +113,7 @@ CORE_SCHEMA = {
 }
 # Columns derived from the h5 contents; reused while the file is unchanged.
 H5_COLUMNS = [
-    "schema", "episode_id", "lab_id", "operator_name", "language_instruction", "task", "timestamp",
+    "schema", "episode_id", "raw_lab_id", "operator_name", "language_instruction", "task", "timestamp",
     "robot_name", "gripper_name", "policy_name", "control_freq", "is_biarm", "uses_mobile_base",
     "single_arm", "biarm", "gripper_dof", "binary_gripper", "dexterous_hand",
     "action_space", "robot_state_keys", "cameras", "num_steps", "duration_seconds", "annotations",
@@ -121,8 +127,33 @@ def normalize_task(instruction: str | None) -> str:
     return text.strip(" .!?,;:\"'")
 
 
-def discover(data_dir: Path) -> list[tuple[str, str, Path, str]]:
-    """``(dataset_repo, repo_path, path, repo_kind)`` for every h5 in an indexed repo."""
+class Found(NamedTuple):
+    dataset_repo: str
+    repo_path: str
+    path: Path
+    repo_kind: str
+    size: int
+    mtime_ns: int
+
+
+def _scan_repo(repo_dir: Path) -> list[Path]:
+    """Every h5 under ``repo_dir`` outside ``IGNORED_DIRS``, in one walk."""
+    out = []
+    stack = [repo_dir]
+    while stack:
+        with os.scandir(stack.pop()) as entries:
+            for e in entries:
+                if e.is_dir(follow_symlinks=False):
+                    if e.name not in IGNORED_DIRS:
+                        stack.append(Path(e.path))
+                elif e.name.lower().endswith(H5_SUFFIXES):
+                    out.append(Path(e.path))
+    return sorted(out)
+
+
+def discover(data_dir: Path, workers: int = 32) -> list[Found]:
+    """Every h5 in an indexed repo, with its size and modification time.
+    Repos are walked and files stat'ed from ``workers`` threads, since each is a round trip to the file system."""
     repos = [
         (f"{HF_ORG}/{p.name}", p)
         for p in sorted(org_dir(data_dir).iterdir())
@@ -132,16 +163,16 @@ def discover(data_dir: Path) -> list[tuple[str, str, Path, str]]:
         dataset_repo = import_dataset_id(name, entry)
         if is_local_import(dataset_repo) and (data_root(data_dir) / dataset_repo).is_dir():
             repos.append((dataset_repo, data_root(data_dir) / dataset_repo))
-    out = []
-    for dataset_repo, repo_dir in repos:
-        kind = repo_kind(dataset_repo)
-        if kind not in EPISODE_KINDS:
-            continue
-        for path in find_h5(repo_dir):
-            rel = path.relative_to(repo_dir)
-            if IGNORED_DIRS.intersection(rel.parts):
-                continue
-            out.append((dataset_repo, rel.as_posix(), path, kind))
+    repos = [(r, d, k) for r, d in repos if (k := repo_kind(r)) in EPISODE_KINDS]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        paths = list(pool.map(_scan_repo, [d for _, d, _ in repos]))
+        flat = [p for ps in paths for p in ps]
+        stats = pool.map(os.stat, flat, chunksize=64)
+        out = []
+        for (dataset_repo, repo_dir, kind), ps in zip(repos, paths):
+            for path in ps:
+                st = next(stats)
+                out.append(Found(dataset_repo, path.relative_to(repo_dir).as_posix(), path, kind, st.st_size, st.st_mtime_ns))
     return out
 
 
@@ -241,7 +272,7 @@ def read_h5(path: Path, repo_path: str) -> dict:
             row = {
                 "schema": _s(f.attrs.get("schema")),
                 "episode_id": _s(f.attrs.get("episode_id")),
-                "lab_id": _s(f.attrs.get("lab_id")),
+                "raw_lab_id": _s(f.attrs.get("lab_id")),
                 "operator_name": _s(f.attrs.get("operator_name")),
                 "language_instruction": instruction,
                 "task": normalize_task(instruction),
@@ -277,6 +308,15 @@ def read_h5(path: Path, repo_path: str) -> dict:
     return row
 
 
+def read_raw_lab_id(path: Path) -> str | None:
+    """The h5's ``lab_id`` attribute; None if it is missing or the file cannot be read."""
+    try:
+        with h5py.File(path, "r") as f:
+            return _s(f.attrs.get("lab_id"))
+    except Exception:
+        return None
+
+
 def _read_job(job: tuple[str, Path]) -> dict:
     repo_path, path = job
     return read_h5(path, repo_path)
@@ -284,7 +324,7 @@ def _read_job(job: tuple[str, Path]) -> dict:
 
 def read_jobs(jobs: list[tuple[str, Path]], workers: int) -> list[dict]:
     """``read_h5`` of every ``(repo_path, path)``, in order."""
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with process_pool(max_workers=workers) as pool:
         return list(pool.map(_read_job, jobs, chunksize=32))
 
 
@@ -300,24 +340,28 @@ def build_core(
     found = discover(data_dir)
     prev = {r[KEY]: r for r in previous.iter_rows(named=True)} if previous is not None else {}
     # Rows from an index without every h5 column are read again, so new columns get filled.
-    reuse = previous is not None and set(H5_COLUMNS) <= set(previous.columns)
+    # ``raw_lab_id`` alone is filled from the h5 attributes instead.
+    reuse = previous is not None and set(H5_COLUMNS) - {"raw_lab_id"} <= set(previous.columns)
+    has_raw_lab = previous is not None and "raw_lab_id" in previous.columns
     rows: dict[str, dict] = {}
     to_read: list[tuple[str, tuple[str, Path]]] = []
-    for dataset_repo, repo_path, path, kind in found:
+    lab_backfill: list[tuple[str, Path]] = []
+    for dataset_repo, repo_path, path, kind, size, mtime_ns in found:
         key = episode_key(dataset_repo, repo_path)
-        st = path.stat()
         row = {
             KEY: key,
             "dataset_repo": dataset_repo,
             "repo_path": repo_path,
             "repo_kind": kind,
             "on_disk": True,
-            "h5_size": st.st_size,
-            "h5_mtime_ns": st.st_mtime_ns,
+            "h5_size": size,
+            "h5_mtime_ns": mtime_ns,
         }
         old = prev.get(key)
-        if reuse and old and old.get("h5_size") == st.st_size and old.get("h5_mtime_ns") == st.st_mtime_ns and not old.get("read_error"):
+        if reuse and old and old.get("h5_size") == size and old.get("h5_mtime_ns") == mtime_ns and not old.get("read_error"):
             row |= {c: old.get(c) for c in H5_COLUMNS}
+            if not has_raw_lab:
+                lab_backfill.append((key, path))
         else:
             to_read.append((key, (repo_path, path)))
         rows[key] = row
@@ -325,10 +369,17 @@ def build_core(
     print(f"{len(found)} episode(s) found, {len(to_read)} new or changed", file=sys.stderr)
     for (key, _), result in zip(to_read, read([j for _, j in to_read], workers)):
         rows[key] |= result
+    if lab_backfill:
+        print(f"reading raw_lab_id of {len(lab_backfill)} unchanged episode(s)", file=sys.stderr)
+        with process_pool(max_workers=workers) as pool:
+            raws = pool.map(read_raw_lab_id, [p for _, p in lab_backfill], chunksize=256)
+            for (key, _), raw in zip(lab_backfill, raws):
+                rows[key]["raw_lab_id"] = raw if raw is not None else prev[key].get("lab_id")
 
     for key, old in prev.items():
         if key not in rows:
-            rows[key] = {c: old.get(c) for c in CORE_SCHEMA} | {"on_disk": False}
+            raw = old.get("raw_lab_id") if has_raw_lab else old.get("lab_id")
+            rows[key] = {c: old.get(c) for c in CORE_SCHEMA} | {"on_disk": False, "raw_lab_id": raw}
 
     hub: dict[str, dict[str, dict] | None] = {}
     if api is not None:
@@ -359,7 +410,7 @@ def build_core(
 
     lab_aliases = load_lab_aliases()
     for row in rows.values():
-        lab = row["lab_id"] = lab_aliases.get(row.get("lab_id"), row.get("lab_id"))
+        lab = row["lab_id"] = canonical_lab_id(row.get("raw_lab_id"), lab_aliases)
         row["public"] = row["repo_kind"] == CONTRIBUTOR and lab not in PUBLIC_EXCLUDED_LABS
     df = pl.DataFrame(
         [{c: row.get(c) for c in CORE_SCHEMA} for row in rows.values()], schema=CORE_SCHEMA

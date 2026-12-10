@@ -91,13 +91,13 @@ aliases:
   xqc_visuotactile: xqc
   pi0_droid_dsrl: {family: pi0, class: rl}
   expo_pi_pi0.5: {family: pi0.5, class: rl}
+  pi05_droid+human: {family: pi0.5, class: dagger}   # pi0.5 DROID rollouts with human corrections
+  tiptop_and_teleop: {family: other, class: dagger}   # tiptop planner rollouts with teleoperated corrections
 
   # several policies or policy and human
   mixed_policies: mixed
   mix_of_policies: mixed
   autoeval_submission: mixed      # AutoEval runs policies submitted by many users
-  pi05_droid+human: mixed
-  tiptop_and_teleop: mixed
 
   # no learned policy
   tiptop: {family: other, class: scripted}
@@ -159,6 +159,17 @@ datasets:
   TUD_JP:
     patterns:
       - {match: '\.onnx$', family: other, class: rl}     # per-task checkpoints with seeds and iterations
+  TRI:
+    aliases:
+      yam_eval_policy_rollouts: mixed   # pi0.5, Cosmos, VLA Foundry and in-house runs; the run is only in the file name
+  Berkeley_HybridRobotics:
+    aliases:
+      sharpa_cor_pick_place_teleop: teleop
+    patterns:
+      - {match: '^unscrew_cap_rl_', family: other, class: rl}   # RL runs of the lab's own policy
+  Stanford_FFL:
+    aliases:
+      learned_policy_checkpoint_unknown: unknown
   KAIST_JS:
     aliases:
       rollout: unknown

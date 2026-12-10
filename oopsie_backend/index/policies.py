@@ -3,11 +3,12 @@
 Usage:
     uv run oopsie index policies --index episode_index.parquet
 
-Reads the index's ``dataset_repo``, ``policy_name`` and ``duplicate_of`` columns and writes,
+Reads the index's ``dataset_repo``, ``policy_name``, ``duplicate_of`` and ``lab_id`` columns and writes,
 for every episode, ``policy_family`` (the model, e.g. ``pi0.5`` or ``act``), ``policy_class``
 (e.g. ``teleop``, ``frontier`` or ``custom``), ``frontier_group`` (the model line of a
 ``frontier`` policy, e.g. ``pi``; null for other classes) and ``policy_issues``: policy names
-without a mapping, names marked ``unknown`` and frontier families without a group. A duplicate copy is named by the dataset of its original.
+without a mapping, names marked ``unknown`` and frontier families without a group. A duplicate copy is named by the dataset of its original, and an episode of a repo without
+rules of its own, such as a test set that gathers many labs, by its ``lab_id``.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from pathlib import Path
 import polars as pl
 import yaml
 
-from oopsie_backend.index.store import DEFAULT_INDEX, KEY, read_index, update_columns
+from oopsie_backend.index.store import DEFAULT_INDEX, KEY, read_index, rule_datasets, update_columns
 
 POLICIES_CONFIG = Path(__file__).resolve().parent.parent.parent / "configs" / "policies.yaml"
 UNKNOWN = "unknown"
@@ -33,7 +34,7 @@ SCHEMA = {
 }
 COLUMNS = [c for c in SCHEMA if c != KEY]
 INPUTS = ["dataset_repo", "policy_name"]
-OPTIONAL = {"duplicate_of": pl.String}
+OPTIONAL = {"duplicate_of": pl.String, "lab_id": pl.String}
 
 
 def _rule(value, families: dict) -> tuple[str, str]:
@@ -108,10 +109,8 @@ def _columns(family: str | None, cls: str | None, group: str | None, issues: lis
 
 
 def policies_frame(df: pl.DataFrame, cfg: dict) -> pl.DataFrame:
-    repos = dict(zip(df[KEY].to_list(), df["dataset_repo"].to_list()))
     rows = []
-    for r in df.iter_rows(named=True):
-        dataset = (repos.get(r["duplicate_of"]) or r["dataset_repo"] or "").rsplit("/", 1)[-1]
+    for dataset, r in zip(rule_datasets(df, cfg["datasets"]), df.iter_rows(named=True)):
         rows.append({KEY: r[KEY], **unify(dataset, r["policy_name"], cfg)})
     return pl.DataFrame(rows, schema=SCHEMA)
 

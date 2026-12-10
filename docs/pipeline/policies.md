@@ -46,7 +46,7 @@ A frontier family without a group is reported as an issue.
 ## Mapping
 
 Each family has a class in `families`. A rule names a family, which takes that class, or `{family, class}` for another class, such as `{family: pi0.5, class: rl}`. A recorded name is looked up in this order:
-1. `datasets.<dataset>.aliases`, then `datasets.<dataset>.patterns`: rules for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original.
+1. `datasets.<dataset>.aliases`, then `datasets.<dataset>.patterns`: rules for one dataset, by repository name without its namespace. A duplicate copy uses the dataset of its original, and an episode of a repository without an entry, such as a test set that gathers episodes of many labs, uses its `lab_id`.
 2. `aliases`: whole names.
 3. A recorded name that is itself a family name, such as `pi0.5` or `act`.
 4. `patterns`: case-insensitive regular expressions searched in the name; the first match wins.

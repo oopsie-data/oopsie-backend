@@ -28,7 +28,7 @@ from oopsie_backend.stats.analysis.common import (
 
 def labelled(labels: pl.DataFrame, episodes: pl.DataFrame) -> pl.DataFrame:
     """Labels joined with the episode columns the statistics group by."""
-    cols = [KEY, "policy_class", "policy_family", "frontier_group", "hardware", "duration_seconds"]
+    cols = [KEY, "policy_class", "policy_group", "policy_family", "frontier_group", "hardware", "duration_seconds"]
     return labels.join(episodes.select(cols), on=KEY, how="inner")
 
 
@@ -62,7 +62,7 @@ def categories_per_episode(df: pl.DataFrame) -> dict:
 
 
 def by_policy(df: pl.DataFrame, min_n: int) -> dict:
-    """Entry 21: category shares per policy class, per frontier group, and released against fine-tuned frontier families."""
+    """Entry 21: category shares per policy group, per frontier group, and released against fine-tuned frontier families."""
     f = failed(df)
     frontier = f.filter(pl.col("policy_class") == "frontier")
     released_vs_tuned = {}
@@ -74,7 +74,7 @@ def by_policy(df: pl.DataFrame, min_n: int) -> dict:
             for cls in ("frontier", "custom")
         }
     return {
-        "policy_class": _by(f, "policy_class", min_n),
+        "policy_group": _by(f, "policy_group", min_n),
         "frontier_group": _by(frontier, "frontier_group", min_n),
         "released_vs_fine_tuned": released_vs_tuned,
     }
@@ -98,10 +98,10 @@ def teleop_vs_policy(df: pl.DataFrame, min_n: int) -> dict:
 
 
 def severity(df: pl.DataFrame, min_n: int) -> dict:
-    """Entry 23: severities of failed labellings overall, per policy class and per category."""
+    """Entry 23: severities of failed labellings overall, per policy group and per category."""
     f = failed(df)
-    per_class = {
-        str(cls): _severities(g) for (cls,), g in f.group_by("policy_class") if g.height >= min_n
+    per_group = {
+        str(cls): _severities(g) for (cls,), g in f.group_by("policy_group") if g.height >= min_n
     }
     exploded = f.with_columns(
         pl.when(pl.col("categories").list.len() > 0).then(pl.col("categories")).otherwise(pl.lit([UNCATEGORIZED]))
@@ -111,7 +111,7 @@ def severity(df: pl.DataFrame, min_n: int) -> dict:
     return {
         "overall": overall,
         "catastrophic_share": overall["shares"].get("catastrophic", 0.0),
-        "policy_class": per_class,
+        "policy_group": per_group,
         "category": per_category,
     }
 

@@ -35,7 +35,7 @@ To run one stage's work on its own, with your own options, see [Running commands
 | `stats` | `stats` |
 | `proposals` | `eval_proposals` |
 | `splits` | `eval_split`, `train_sample` |
-| `annotation` | `annotation_flags` |
+| `annotation` | `annotation_flags`, `annotation_publish` |
 | `imports` | `imported_datasets` (manual) |
 | `training` | `training_data` (manual); needs `--set training_recipe=configs/training/<recipe>.yaml` |
 | `analysis` | `dataset_analysis`, `annotation_analysis` (manual); needs `uv sync --extra analysis` |
@@ -59,7 +59,7 @@ Manual stages are left out of `all` because they are expensive or need a decisio
 | `split_config_path`, `annotation_config_path` | the eval split and annotation configs |
 | `training_dir`, `training_work_dir`, `training_recipe` | where training sets are built and copied, and which recipe |
 | `stage_dir` | fast storage where imported datasets are converted |
-| `node_stage_dir` | node-local storage that QA and training copy episodes to before reading them |
+| `node_stage_dir` | node-local storage that QA and training copy episodes to before reading them, at most 1,000 at a time |
 | `release_snapshot`, `release_name` | the sync report a release is made from, and its name |
 
 ## What reruns
@@ -71,9 +71,10 @@ Hamilton cannot see files on its own. Small stages that run on every invocation 
 | Watcher | Hashes |
 |---|---|
 | `mirror_state` | the path, size and modification time of every h5 file, and the repo and import configs |
-| `camera_names_config`, `embodiments_config`, `policies_config`, `critical_config`, `stats_config`, `split_config`, `annotation_flags_config`, `analysis_config` | their config file |
+| `camera_names_config`, `embodiments_config`, `policies_config`, `critical_config`, `stats_config`, `split_config`, `robot_aliases_config`, `annotation_flags_config`, `analysis_config` | their config file |
 | `qa_check_versions` | the version of every QA check |
-| `annotation_state` | the annotation stores |
+| `annotation_roster` | `annotators.txt`, `train_annotators.txt` and the bundle roster |
+| `annotation_state` | the annotation config and stores, after `annotation_collect` |
 | `training_recipe_state` | the training recipe |
 
 When a watched file changes, the stage after the watcher sees a new input and reruns. `hub_mirror` and `imported_datasets` also run every time, because only they can find out whether there is new data.
