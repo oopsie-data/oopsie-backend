@@ -46,7 +46,7 @@ fi
 rc=0
 run_step "pipeline $*" "$UV" run oopsie pipeline run "${PIPELINE_SETTINGS[@]}" --explain "$@" || rc=$?
 
-for dir in "$INDEX_DIR" "$ROOT/training" "$ROOT/public_release" "$DATA_DIR/imports"; do
+for dir in "$INDEX_DIR" "$TRAINING_DIR" "$RELEASE_DIR" "$DATA_DIR/imports"; do
   if [[ -d "$dir" ]]; then
     chgrp -R G-829069 "$dir" 2>/dev/null || true
     find "$dir" -user "$USER" -type d -exec chmod 2770 {} +

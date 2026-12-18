@@ -9,6 +9,8 @@ DATA_DIR=${OOPSIE_DATA_DIR:-$ROOT/oopsiedata}
 INDEX_DIR=${OOPSIE_INDEX_DIR:-$ROOT/episode_index}
 REPORTS_DIR=${OOPSIE_REPORTS_DIR:-$ROOT/reports}
 LOG_DIR=${OOPSIE_LOG_DIR:-$ROOT/logs}
+TRAINING_DIR=${OOPSIE_TRAINING_DIR:-$ROOT/training}
+RELEASE_DIR=${OOPSIE_RELEASE_DIR:-$ROOT/public_release}
 TOKENS=${OOPSIE_TOKENS:-$DATA_DIR/tokens.yaml}
 
 : "${SCRATCH:?SCRATCH is not set}"
@@ -77,6 +79,7 @@ PIPELINE_SETTINGS=(
   --set stage_dir="$EPISODE_STAGE"
   --set node_stage_dir="$NODE_STAGE"
   --set workers="${SLURM_CPUS_ON_NODE:-16}"
-  --set training_dir="$ROOT/training"
+  --set training_dir="$TRAINING_DIR"
   --set training_work_dir="$STAGE/training"
+  --set release_dir="$RELEASE_DIR"
 )
