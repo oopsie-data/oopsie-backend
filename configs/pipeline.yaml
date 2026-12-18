@@ -14,4 +14,6 @@ training_work_dir: null  # where training data is built; null builds in training
 stage_dir: null  # fast storage where imported datasets are converted before they move into the mirror; null converts in place
 release_snapshot: null  # the clean sync report to publish with `oopsie pipeline run release`, e.g. a copy of <data_dir>/.sync_report.json
 release_name: null  # release name and Hub tag; null uses the sync date of release_snapshot
+release_dir: /corral/utexas/IRI26024/public_release  # the public release folders, plan and release index (configs/public_release.yaml)
+public_release_config_path: configs/public_release.yaml
 node_stage_dir: null  # node-local storage that QA and training copy episodes to, chunk by chunk, before reading them; null reads the mirror

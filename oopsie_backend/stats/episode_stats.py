@@ -30,6 +30,7 @@ from oopsie_backend.common.repos import (  # noqa: F401
     STATS_EXCLUDED_DATASETS,
     canonical_dataset_repo,
     canonical_lab_id,
+    is_infra,
     load_lab_aliases,
     resolve_local_episode_path,
 )
@@ -337,7 +338,7 @@ def build_dataset_inventory(
     ``None`` (no signal at all) otherwise. ``created_at_source`` records which one.
 
     Archives (``STATS_EXCLUDED_DATASETS``) and non-lab infra repos
-    (``NON_LAB_INFRA_DATASETS``) are always left out.
+    (``is_infra``) are always left out.
     """
     created_by_canonical: dict[str, str | None] = {
         canonical_dataset_repo(repo_id): created
@@ -347,7 +348,7 @@ def build_dataset_inventory(
     known = {canonical_dataset_repo(d) for d in all_dataset_repos}
     known |= set(per_dataset)  # never drop a dataset that actually has episodes
     known -= STATS_EXCLUDED_DATASETS
-    known -= NON_LAB_INFRA_DATASETS
+    known = {d for d in known if not is_infra(d)}
 
     inventory = {}
     for dataset in sorted(known):

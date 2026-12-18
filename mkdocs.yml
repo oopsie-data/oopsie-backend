@@ -81,6 +81,7 @@ nav:
       - Training data: pipeline/training-data.md
       - Dataset analysis: pipeline/analysis.md
       - Data releases: pipeline/release.md
+      - Public release: pipeline/public-release.md
   - Operations:
       - LS6 runbook: operations/ls6.md
   - Reference:

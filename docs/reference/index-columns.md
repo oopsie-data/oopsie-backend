@@ -146,3 +146,14 @@ Written by `training_data` ([training data](../pipeline/training-data.md)).
 | Column | Type | Content |
 |---|---|---|
 | `training_sets` | list of strings | the recipes whose materialized dataset holds the episode |
+
+## Public release
+
+Written by `release_plan` ([public release](../pipeline/public-release.md)).
+
+| Column | Type | Content |
+|---|---|---|
+| `release_repo` | string | the release repo of a released episode |
+| `release_path` | string | its folder in that repo, `<lab>/<GGG>/<NNNNNN>` |
+| `release_videos` | list of structs | per released camera: the recorded `camera`, its unified `name`, its file `path` in the episode folder, and `blurred_path`, the replacement's path in the blur repo, or null where the original is released |
+| `release_skip` | string | why the episode is not released ([reasons](../pipeline/public-release.md#which-episodes-are-released)); null for released episodes |

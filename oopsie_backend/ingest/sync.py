@@ -65,8 +65,8 @@ from oopsie_backend.common.repos import (
     EXTERNAL_DATASETS,
     HF_ORG,
     IGNORED_DIR_NAMES,
-    INFRA_DATASETS,
     data_root,
+    is_infra,
 )
 from oopsie_backend.ingest import release
 
@@ -504,7 +504,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.only:
         repo_ids = [r for r in listed if r.split("/", 1)[1] in set(args.only)]
     else:
-        repo_ids = [r for r in listed if r not in ARCHIVE_DATASETS | INFRA_DATASETS]
+        repo_ids = [r for r in listed if r not in ARCHIVE_DATASETS and not is_infra(r)]
     if args.smallest is not None:
         repo_ids = smallest_repos(repo_ids, args.smallest, args.token)
     if not repo_ids:

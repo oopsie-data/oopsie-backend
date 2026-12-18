@@ -14,6 +14,7 @@
 #   cd $SCRATCH/oopsie/oopsie-backend
 #   sbatch slurm/pipeline.slurm training --set training_recipe=configs/training/droid_joint_velocity.yaml
 #   sbatch slurm/pipeline.slurm imports
+#   sbatch slurm/pipeline.slurm public_release            # then, after inspection: public_release_upload
 #   sbatch slurm/pipeline.slurm sync --hf-token hf_... --set data_dir=/path/to/mirror
 #
 # --hf-token replaces HF_TOKEN and the token in tokens.yaml.
@@ -45,7 +46,7 @@ fi
 rc=0
 run_step "pipeline $*" "$UV" run oopsie pipeline run "${PIPELINE_SETTINGS[@]}" --explain "$@" || rc=$?
 
-for dir in "$INDEX_DIR" "$ROOT/training" "$DATA_DIR/imports"; do
+for dir in "$INDEX_DIR" "$ROOT/training" "$ROOT/public_release" "$DATA_DIR/imports"; do
   if [[ -d "$dir" ]]; then
     chgrp -R G-829069 "$dir" 2>/dev/null || true
     find "$dir" -user "$USER" -type d -exec chmod 2770 {} +

@@ -18,3 +18,10 @@ infra:
   - OopsieData-Submissions/oopsie-annotation-returns
   # Data releases: snapshot, index and annotation files; see oopsie_backend/ingest/release.py.
   - OopsieData-Submissions/oopsiedata-releases
+  # Face-blurred replacement videos and privacy decisions of the public release (configs/public_release.yaml).
+  - OopsieData-Submissions/dec-contrib-release-blurs
+
+# Repo id prefixes of further infra repos: the public release repos and their index, which copy
+# contributor episodes and must not be synced, indexed or counted again.
+infra_prefixes:
+  - OopsieData-Submissions/oopsie-data-release-

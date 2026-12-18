@@ -1,0 +1,27 @@
+# The public release: per-lab episode folders in size-limited Hub repos, with face-blurred videos.
+# Read by oopsie_backend.release. Outputs go to <release_dir>/<name>/ (configs/pipeline.yaml).
+# The plan (which episode goes to which repo and number) is written once; a changed setting
+# makes the run fail rather than renumber. Later releases use a new name and new repo numbers.
+
+name: dec-2026
+
+# Face-blurred replacements and the privacy decision of every video of the frozen snapshot.
+blur_repo: OopsieData-Submissions/dec-contrib-release-blurs
+blur_revision: dec-contrib-blurs-v1
+
+# Train episodes go to <repo_prefix><N>, held-out eval episodes to <eval_repo_prefix><N>,
+# with N counting from first_repo_number. The release index goes to index_repo.
+# Every repo starting with OopsieData-Submissions/oopsie-data-release- is an infra repo
+# (configs/repositories.yaml).
+repo_prefix: OopsieData-Submissions/oopsie-data-release-
+eval_repo_prefix: OopsieData-Submissions/oopsie-data-release-eval-
+index_repo: OopsieData-Submissions/oopsie-data-release-index
+first_repo_number: 1
+
+# Limits per repo. The byte limit leaves room below 100 GB for the README and rewritten h5 files.
+max_repo_bytes: 98000000000
+max_repo_files: 99000
+
+# Episodes whose repo path contains one of these folders are left out.
+excluded_path_parts:
+  - pending_review

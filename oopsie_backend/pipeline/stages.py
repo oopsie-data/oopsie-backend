@@ -9,6 +9,7 @@ import oopsie_backend.ingest.stages  # noqa: F401
 import oopsie_backend.postqa.stages  # noqa: F401
 import oopsie_backend.preqa.stages  # noqa: F401
 import oopsie_backend.qa.stages  # noqa: F401
+import oopsie_backend.release.stages  # noqa: F401
 import oopsie_backend.splits.stages  # noqa: F401
 import oopsie_backend.stats.stages  # noqa: F401
 import oopsie_backend.training.pipeline_stages  # noqa: F401
@@ -41,6 +42,8 @@ TARGETS: dict[str, list[str]] = {
     "imports": ["imported_datasets"],
     "training": ["training_data"],
     "release": ["data_release"],
+    "public_release": ["release_index"],
+    "public_release_upload": ["release_upload"],
     "analysis": ["dataset_analysis", "annotation_analysis"],
 }
 

@@ -1,6 +1,6 @@
 """Dataset repos of the HF org, their kinds, and where episodes live on disk.
 
-``configs/repositories.yaml`` lists the archive and infra repos and
+``configs/repositories.yaml`` lists the archive and infra repos (infra also by id prefix) and
 ``configs/imports.yaml`` the imported datasets. Each dataset has a kind:
 ``contributor`` (every org repo not listed), ``external`` (imported datasets,
 never public), ``archive`` (frozen snapshots) or ``infra`` (site assets and the
@@ -69,6 +69,7 @@ def import_dataset_id(name: str, entry: dict) -> str:
 EXTERNAL_DATASETS: frozenset[str] = frozenset(import_dataset_id(n, e) for n, e in load_imports().items())
 ARCHIVE_DATASETS: frozenset[str] = frozenset(_REPOS.get("archive") or [])
 INFRA_DATASETS: frozenset[str] = frozenset(_REPOS.get("infra") or [])
+INFRA_PREFIXES: tuple[str, ...] = tuple(_REPOS.get("infra_prefixes") or [])
 
 # Names used by the stats code.
 STATS_EXCLUDED_DATASETS = ARCHIVE_DATASETS
@@ -96,12 +97,16 @@ def is_local_import(dataset_repo: str) -> bool:
     return dataset_repo.startswith(f"{IMPORTS_PREFIX}/")
 
 
+def is_infra(dataset_repo: str) -> bool:
+    return dataset_repo in INFRA_DATASETS or dataset_repo.startswith(INFRA_PREFIXES)
+
+
 def repo_kind(dataset_repo: str) -> str:
     if is_local_import(dataset_repo):
         return EXTERNAL
     if dataset_repo in ARCHIVE_DATASETS:
         return ARCHIVE
-    if dataset_repo in INFRA_DATASETS:
+    if is_infra(dataset_repo):
         return INFRA
     if dataset_repo in EXTERNAL_DATASETS:
         return EXTERNAL

@@ -52,6 +52,13 @@ COMMANDS: dict[str, dict[str, str]] = {
         "pipeline": "annotation.pipeline",
         "flags": "annotation.flags",
     },
+    "release": {
+        "blurs": "release.blurs",
+        "plan": "release.plan",
+        "build": "release.build",
+        "index": "release.release_index",
+        "upload": "release.upload",
+    },
     "pipeline": {"run": "pipeline.run"},
     "training": {"materialize": "training.build_dataset"},
     "export": {"to-rlds": "export.to_rlds"},

@@ -185,6 +185,14 @@ datasets:
   Stanford_FFL:
     wrist_left: wrist
     wrist_right: wrist_stereo
+    synthetic_pointcloud_render: null  # a rendered point cloud, not a camera view
+  Stanford_Iris:
+    wrist_left: wrist                  # single-arm Franka: the stereo pair of one wrist camera
+    wrist_right: wrist_stereo
+    side_1: exterior_side
+    side_1_right: exterior_side_stereo
+    side_2: exterior_side_2
+    side_aux: exterior_side_3          # static view of the wall, with the robot at its edge
   UCSD_ARCLAB:
     third_person: exterior_top
   UIUC_DASLAB:

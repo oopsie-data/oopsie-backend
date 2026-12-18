@@ -26,6 +26,16 @@ uv run oopsie stats compute-local --index episode_index.parquet  # run it
 | `ingest upload-times` | writes the Hub upload times to the index |
 | `ingest release publish`, `ingest release list` | publishes or lists [data releases](release.md) |
 
+### Release
+
+| Command | Does |
+|---|---|
+| `release blurs` | downloads the blur repo and lists the snapshot's h5 files ([public release](public-release.md)) |
+| `release plan` | writes the release plan and the index's `release_*` columns |
+| `release build` | writes the release folders of the plan |
+| `release index` | writes the release index |
+| `release upload` | creates the private release repos and uploads the folders and the release index |
+
 ### Index
 
 | Command | Does |

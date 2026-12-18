@@ -20,6 +20,7 @@ from oopsie_backend.common.repos import (
     EXTERNAL_DATASETS,
     INFRA_DATASETS,
     canonical_dataset_repo,
+    is_infra,
 )
 from oopsie_backend.common.stats_config import CONFIG
 from oopsie_backend.stats.episode_stats import (
@@ -115,7 +116,7 @@ def evaluate_lab_requirements(
 
     for d in all_dataset_repos or []:
         canon = canonical_dataset_repo(d)
-        if canon in never_a_lab:
+        if canon in never_a_lab or is_infra(canon):
             continue
         lab_datasets[_repo_short_name(canon)].add(canon)
 

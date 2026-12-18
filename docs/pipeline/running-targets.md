@@ -40,6 +40,8 @@ To run one stage's work on its own, with your own options, see [Running commands
 | `training` | `training_data` (manual); needs `--set training_recipe=configs/training/<recipe>.yaml` |
 | `analysis` | `dataset_analysis`, `annotation_analysis` (manual); needs `uv sync --extra analysis` |
 | `release` | `data_release` (manual); needs `--set release_snapshot=<sync report>` |
+| `public_release` | `release_index` (manual): the blur repo, plan, release folders and release index, without uploading |
+| `public_release_upload` | `release_upload` (manual): creates the public release repos and uploads them |
 
 Manual stages are left out of `all` because they are expensive or need a decision: which dataset to convert, which recipe to build, when to publish a release.
 
@@ -61,6 +63,7 @@ Manual stages are left out of `all` because they are expensive or need a decisio
 | `stage_dir` | fast storage where imported datasets are converted |
 | `node_stage_dir` | node-local storage that QA and training copy episodes to before reading them, at most 1,000 at a time |
 | `release_snapshot`, `release_name` | the sync report a release is made from, and its name |
+| `release_dir`, `public_release_config_path` | where the [public release](public-release.md) is built, and its config |
 
 ## What reruns
 

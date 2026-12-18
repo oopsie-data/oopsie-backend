@@ -93,6 +93,7 @@ flowchart TB
     dataset_analysis
     annotation_analysis
     data_release
+    release_plan --> release_folders --> release_index --> release_upload
   end
 
   hub_mirror --> episode_index --> duplicate_episodes
@@ -109,6 +110,7 @@ flowchart TB
   eval_split --> training_data
   annotation_flags --> training_data & dataset_analysis & annotation_analysis
   critical_episodes --> training_data
+  critical_episodes & eval_split & annotation_flags --> release_plan
 ```
 
 Boxes group the stages by the target that runs them. The `manual` stages never run on their own; each needs to be named explicitly, as described in [Running targets](running-targets.md#targets). The dashed edge is not a dependency: `imported_datasets` converts datasets into the mirror, where the next index build finds them. For readability, the graph leaves out the edges from the unification stages into training and the analysis.
@@ -133,6 +135,7 @@ Boxes group the stages by the target that runs them. The `manual` stages never r
 | `training_data` (manual) | materializes a training set from a recipe | [Training data](training-data.md) |
 | `dataset_analysis`, `annotation_analysis` (manual) | computes the statistics of the dataset paper | [Dataset analysis](analysis.md) |
 | `data_release` (manual) | publishes a reproducible snapshot of the data and index | [Data releases](release.md) |
+| `release_blurs`, `release_plan`, `release_folders`, `release_index`, `release_upload` (manual) | lays out the curated, face-blurred episodes in per-lab folders of size-limited Hub repos, with a release index | [Public release](public-release.md) |
 
 ## Which episodes count
 
