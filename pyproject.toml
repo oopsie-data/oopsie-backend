@@ -42,7 +42,7 @@ build-backend = "hatchling.build"
 packages = ["oopsie_backend"]
 
 [tool.uv.sources]
-oopsie-dataset = { path = "../oopsie-dataset", editable = true }
+oopsie-dataset = { git = "https://github.com/oopsie-data/oopsie-dataset", branch = "main" }
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 [dependency-groups]
