@@ -24,7 +24,7 @@ from oopsie_data_tools.annotation_tool.annotation_schema import read_annotation_
 
 from oopsie_backend.annotation.bundles import MANIFEST_NAME, sample_uid, source_path
 from oopsie_backend.common.h5 import find_h5, is_h5
-from oopsie_backend.common.videos import _video_files, repo_root
+from oopsie_dataset.videos import video_files, repo_root
 from oopsie_backend.index.core import episode_content_hash
 
 UNKNOWN_BUNDLE = "<unknown>"
@@ -279,7 +279,7 @@ def apply_to_copies(
         dst.parent.mkdir(parents=True, exist_ok=True)
         if not dst.is_file():
             shutil.copyfile(src, dst)
-            for _, (video, rel) in _video_files(src, repo_root(src, meta["repo_path"])).items():
+            for _, (video, rel) in video_files(src, repo_root(src, meta["repo_path"])).items():
                 target = out_dir / repo / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if not target.is_file():

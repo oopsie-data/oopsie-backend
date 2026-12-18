@@ -24,7 +24,7 @@ import numpy as np
 import polars as pl
 
 from oopsie_backend.common.repos import DEFAULT_DATA_DIR, episode_path
-from oopsie_backend.common.videos import episode_videos
+from oopsie_dataset.videos import episode_videos
 from oopsie_backend.index.store import DEFAULT_INDEX, read_index
 
 COLUMNS = ["dataset_repo", "repo_path", "on_disk", "biarm", "unified_cameras", "camera_name_issues"]
@@ -65,7 +65,7 @@ def _read_middle_frame(path: Path) -> np.ndarray | None:
 def middle_frame(path: Path, size: tuple[int, int] | None = None) -> str | None:
     frame = _read_middle_frame(path)
     if frame is None:
-        from oopsie_backend.training.cameras import opencv_fallback_to_ffmpeg
+        from oopsie_dataset.training.cameras import opencv_fallback_to_ffmpeg
 
         with opencv_fallback_to_ffmpeg(path) as decoded:
             frame = _read_middle_frame(decoded) if decoded is not None else None
@@ -128,13 +128,15 @@ def recipe_section(
 
 def recipe_sheet(index: Path, data_dir: Path, recipe_path: Path) -> tuple[str, str, list[str]]:
     """Preview one representative of each selected source camera and slot combination."""
-    from oopsie_backend.training.cameras import assign_episode_roles
-    from oopsie_backend.training.read_episode import Skip
-    from oopsie_backend.training.recipe import load_recipe
-    from oopsie_backend.training.select_episodes import COLUMNS as TRAIN_COLUMNS, OPTIONAL, select_episodes
+    from oopsie_dataset.training.cameras import assign_episode_roles
+    from oopsie_dataset.training.read_episode import Skip
+    from oopsie_dataset.training.recipe import load_recipe
+    from oopsie_dataset.training.select_episodes import select_episodes
+
+    from oopsie_backend.training.build_dataset import COLUMNS, OPTIONAL, index_episodes
 
     recipe = load_recipe(recipe_path)
-    selected = select_episodes(read_index(index, TRAIN_COLUMNS, optional=OPTIONAL), recipe)
+    selected = select_episodes(index_episodes(read_index(index, COLUMNS, optional=OPTIONAL), data_dir), recipe)
     cams = recipe["cameras"]
     groups = {}
     mapped = padded = 0

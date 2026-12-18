@@ -2,8 +2,9 @@
 # Read by oopsie_backend.release. Outputs go to <release_dir>/<name>/ (configs/pipeline.yaml).
 # The plan (which episode goes to which repo and number) is written once; a changed setting
 # makes the run fail rather than renumber. Later releases use a new name and new repo numbers.
+# The name is also the Hub tag of every release repo and the release index.
 
-name: dec-2026
+name: oopsie-data-v0.9
 
 # Face-blurred replacements and the privacy decision of every video of the frozen snapshot.
 blur_repo: OopsieData-Submissions/dec-contrib-release-blurs

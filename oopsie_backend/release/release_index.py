@@ -26,7 +26,8 @@ from oopsie_backend.release.plan import read_plan
 RELEASE_INDEX = "release_index.parquet"
 PUBLIC_COLUMNS = [
     "lab_id", "language_instruction", "task", "timestamp", "robot_name", "gripper_name", "policy_name",
-    "control_freq", "is_biarm", "uses_mobile_base", "action_space", "robot_state_keys", "num_steps",
+    "control_freq", "uses_mobile_base", "biarm", "binary_gripper", "dexterous_hand", "gripper_dof",
+    "action_space", "robot_state_keys", "num_steps",
     "duration_seconds", "unified_arm", "unified_end_effector", "end_effector_type", "embodiment",
     "policy_family", "policy_class", "frontier_group",
 ]

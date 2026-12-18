@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from oopsie_backend.annotation.bundles import write_bundle
-from oopsie_backend.common.pools import process_pool
+from oopsie_dataset.pools import process_pool
 from oopsie_backend.common.repos import DEFAULT_DATA_DIR, annotation_dir
 from oopsie_backend.splits.eval_split import SPLITS
 

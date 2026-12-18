@@ -10,8 +10,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from oopsie_backend.common.io import now_timestamps
-from oopsie_backend.common.pools import process_pool
-from oopsie_backend.common.videos import _video_files, repo_root
+from oopsie_dataset.pools import process_pool
+from oopsie_dataset.videos import video_files, repo_root
 from oopsie_backend.stats.episode_stats import _include_in_public_stats, extract_record
 
 NO_ANNOTATOR = "<none>"
@@ -23,7 +23,7 @@ def _load_one(args: tuple[str, str, Path, Path]) -> dict | str:
     dataset_repo, repo_path, path, repo_dir = args
     try:
         record = extract_record(path, repo_path)
-        videos = _video_files(path, repo_dir)
+        videos = video_files(path, repo_dir)
     except Exception as exc:
         return f"{dataset_repo} :: {repo_path}: {exc}"
     if not videos:

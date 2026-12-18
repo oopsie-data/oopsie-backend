@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterator
 from pathlib import Path
 
 import h5py
-import numpy as np
+from oopsie_dataset.h5 import as_str as _s  # noqa: F401
+from oopsie_dataset.h5 import robot_profile as _profile  # noqa: F401
 
 H5_SUFFIXES = (".h5", ".hdf5")
 
@@ -30,6 +29,7 @@ def find_h5(root: Path) -> list[Path]:
     """Every HDF5 file under ``root``, sorted."""
     return sorted(p for suffix in H5_SUFFIXES for p in root.rglob(f"*{suffix}", case_sensitive=False))
 
+
 _ACTION_KEYS = (
     "joint_position",
     "joint_velocity",
@@ -43,31 +43,8 @@ _ACTION_KEYS = (
 )
 
 
-def _s(v):
-    """Decode an HDF5 attr value to a python str (or None)."""
-    if v is None:
-        return None
-    if isinstance(v, bytes):
-        return v.decode("utf-8", errors="replace")
-    if isinstance(v, np.ndarray):
-        return _s(v.item()) if v.size else None
-    if isinstance(v, (np.bytes_, np.str_)):
-        return _s(v.tolist())
-    return str(v)
-
-
 def _attr(g, key):
     return g.attrs[key] if key in g.attrs else None
-
-
-def _profile(raw):
-    if not raw:
-        return {}
-    try:
-        d = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    return d if isinstance(d, dict) else {}
 
 
 def _str_list(v):

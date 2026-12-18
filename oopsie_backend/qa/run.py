@@ -46,8 +46,8 @@ from pathlib import Path
 import polars as pl
 
 from oopsie_backend.common import interrupt, shards
-from oopsie_backend.common.pools import process_pool
-from oopsie_backend.common.progress import Progress
+from oopsie_dataset.pools import process_pool
+from oopsie_dataset.progress import Progress
 from oopsie_backend.common.repos import (
     CONTRIBUTOR,
     DEFAULT_DATA_DIR,

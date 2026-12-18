@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from oopsie_backend.common.repos import episode_path
-from oopsie_backend.common.videos import _video_files, repo_root
+from oopsie_dataset.videos import video_files, repo_root
 
 STAGE_CHUNK = 1000
 
@@ -50,7 +50,7 @@ def stage_episode(data_dir: Path, stage_dir: Path, dataset_repo: str, repo_path:
         return 0
     copied = _copy(src, dst)
     src_root, dst_root = repo_root(src, repo_path), repo_root(dst, repo_path)
-    for video, rel in _video_files(src, src_root).values():
+    for video, rel in video_files(src, src_root).values():
         copied += _copy(video, dst_root / rel)
     return copied
 
@@ -61,7 +61,7 @@ def unstage_episode(data_dir: Path, stage_dir: Path, dataset_repo: str, repo_pat
     dst = episode_path(stage_dir, dataset_repo, repo_path)
     if src.is_file():
         dst_root = repo_root(dst, repo_path)
-        for _, rel in _video_files(src, repo_root(src, repo_path)).values():
+        for _, rel in video_files(src, repo_root(src, repo_path)).values():
             (dst_root / rel).unlink(missing_ok=True)
     dst.unlink(missing_ok=True)
 

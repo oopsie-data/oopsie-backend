@@ -27,7 +27,7 @@ import h5py
 from oopsie_backend.common.h5 import _profile, _s
 from oopsie_backend.common.io import now_timestamps
 from oopsie_backend.common.repos import episode_path
-from oopsie_backend.common.videos import episode_videos
+from oopsie_dataset.videos import episode_videos
 
 MANIFEST_NAME = "eval_manifest.json"
 BLIND_GROUPS = ("episode_annotations", "source_data")

@@ -32,7 +32,7 @@ from oopsie_data_tools.annotation_tool.annotation_schema import read_annotation_
 
 from oopsie_backend.common.h5 import H5_SUFFIXES, _n_timesteps, _profile, _s, _str_list
 from oopsie_backend.common.hf import hub_files
-from oopsie_backend.common.pools import process_pool
+from oopsie_dataset.pools import process_pool
 from oopsie_backend.common.repos import (
     CONTRIBUTOR,
     EPISODE_KINDS,
@@ -47,7 +47,7 @@ from oopsie_backend.common.repos import (
     org_dir,
     repo_kind,
 )
-from oopsie_backend.common.videos import _video_files
+from oopsie_dataset.videos import video_files
 from oopsie_backend.index.store import KEY, episode_key
 
 IGNORED_DIRS = {".cache"}
@@ -299,7 +299,7 @@ def read_h5(path: Path, repo_path: str) -> dict:
             repo_dir = repo_dir.parent
         row["videos"] = [
             {"camera": cam, "path": rel, "size": src.stat().st_size, "sha256": None, "git_oid": None}
-            for cam, (src, rel) in sorted(_video_files(path, repo_dir).items())
+            for cam, (src, rel) in sorted(video_files(path, repo_dir).items())
         ]
         row["read_error"] = None
     except Exception as exc:

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from oopsie_backend.annotation.bundles import MANIFEST_NAME, write_bundle
 from oopsie_backend.annotation.roster import SLOT_RE, Holding, Registry
-from oopsie_backend.common.pools import process_pool
+from oopsie_dataset.pools import process_pool
 from oopsie_backend.common.repos import DEFAULT_DATA_DIR
 
 

@@ -62,15 +62,26 @@ The released `episode.h5` is the mirror's h5 with two changes: `observations/vid
 | `episode_key` | the key of the episode index |
 | `release_repo`, `release_path` | the repo and the episode folder in it |
 | `lab`, `episode` | the lab folder and the episode number |
-| `lab_id`, `language_instruction`, `task`, `timestamp`, `robot_name`, `gripper_name`, `policy_name`, `control_freq`, `is_biarm`, `uses_mobile_base`, `action_space`, `robot_state_keys`, `num_steps`, `duration_seconds` | from the [episode index](episode-index.md) |
+| `lab_id`, `language_instruction`, `task`, `timestamp`, `robot_name`, `gripper_name`, `policy_name`, `control_freq`, `uses_mobile_base`, `biarm`, `binary_gripper`, `dexterous_hand`, `gripper_dof`, `action_space`, `robot_state_keys`, `num_steps`, `duration_seconds` | from the [episode index](episode-index.md) |
 | `unified_arm`, `unified_end_effector`, `end_effector_type`, `embodiment`, `policy_family`, `policy_class`, `frontier_group` | from the [embodiments](embodiments.md) and [policies](policies.md) |
 | `cameras` | the unified names of the released videos |
 | `split` | `train`, or the eval split of a held-out episode |
 | `lab_annotations` | the lab's own annotations from the h5 |
 | `annotator_annotations` | each annotator's current record: labels, segments and corrected instruction, without the annotator's name |
 
-The release index is rewritten on every run, so it picks up new annotations while the plan stays fixed. The upload puts it into `index_repo` as `<name>/release_index.parquet`.
+The release index is rewritten on every run, so it picks up new annotations while the plan stays fixed until the release is published.
 
 ## Hub repos
 
-All release repos are created private. Their ids start with `OopsieData-Submissions/oopsie-data-release-`, which `configs/repositories.yaml` lists under `infra_prefixes`, so the sync never downloads them and the stats never count their episodes twice. The blur repo is listed as infra as well.
+All release repos are created private. Each data repo is uploaded and its commit tagged with the release name. The index repo then gets one commit with `<name>/release_index.parquet` and `<name>/release.json`, which is tagged with the release name as well. `release.json` pins the release:
+
+| Key | Content |
+|---|---|
+| `name` | the release name, also the tag of every repo |
+| `index`, `index_sha256` | the release index file and its sha256 |
+| `layout`, `group_size` | the episode folder layout and the episodes per group folder |
+| `repos` | `train` and `eval`, each mapping a data repo to its commit |
+
+A published release never changes: a rerun of the upload with the same manifest does nothing, and one with a different manifest, or a tag that points elsewhere, fails. Changes are published as a new release.
+
+The release repos' ids start with `OopsieData-Submissions/oopsie-data-release-`, which `configs/repositories.yaml` lists under `infra_prefixes`, so the sync never downloads them and the stats never count their episodes twice. The blur repo is listed as infra as well.

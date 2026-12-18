@@ -15,7 +15,7 @@ import h5py
 import numpy as np
 
 from oopsie_backend.common.h5 import is_h5, strip_h5_suffix
-from oopsie_backend.common.videos import episode_videos
+from oopsie_dataset.videos import episode_videos
 from oopsie_backend.qa.action_qa import (
     STATE_KEY_FOR_ACTION,
     _is_gripper_joint,

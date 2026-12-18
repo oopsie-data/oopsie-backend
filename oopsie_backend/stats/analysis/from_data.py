@@ -33,7 +33,7 @@ import h5py
 import numpy as np
 import polars as pl
 
-from oopsie_backend.common.pools import process_pool
+from oopsie_dataset.pools import process_pool
 from oopsie_backend.common.repos import episode_path
 from oopsie_backend.index.store import KEY
 from oopsie_backend.stats.analysis.common import (
@@ -44,7 +44,7 @@ from oopsie_backend.stats.analysis.common import (
     UNCATEGORIZED,
     distribution,
 )
-from oopsie_backend.training.prepare_episode import gripper_extent, robot_id
+from oopsie_dataset.training.prepare_episode import gripper_extent, robot_id
 
 FEATURES = [
     "mean_speed", "idle_share", "path_efficiency", "log_jerk", "oscillation", "sudden_stops",

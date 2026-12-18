@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from oopsie_dataset.training.recipe import recipe_path
+
 from oopsie_backend.index.store import columns_fingerprint
 from oopsie_backend.pipeline.registry import files_fingerprint, stage
 from oopsie_backend.training.build_dataset import TRAINING_COLUMN, materialize
@@ -15,10 +17,10 @@ from oopsie_backend.training.build_dataset import TRAINING_COLUMN, materialize
 
 @stage(always_run=True, manual=True)
 def training_recipe_state(training_recipe: str | None) -> str:
-    """Fingerprint of the recipe file."""
+    """Fingerprint of the recipe file, given as a path or the name of a recipe oopsie-dataset bundles."""
     if not training_recipe:
         raise ValueError("set training_recipe, e.g. --set training_recipe=configs/training/<recipe>.yaml")
-    return files_fingerprint([Path(training_recipe)])
+    return files_fingerprint([recipe_path(training_recipe)])
 
 
 @stage(manual=True)
@@ -38,7 +40,7 @@ def training_data(
 ) -> str:
     """Materializes ``training_recipe``; returns the fingerprint of the ``training_sets`` column."""
     materialize(
-        Path(training_recipe),
+        training_recipe,
         Path(data_dir),
         Path(index_path),
         Path(training_dir),

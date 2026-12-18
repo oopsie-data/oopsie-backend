@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pathlib import Path
 
 import h5py
 import polars as pl
@@ -151,3 +152,63 @@ def test_plan_is_written_once(release):
     changed = ReleaseConfig(**{**cfg.__dict__, "max_repo_bytes": cfg.max_repo_bytes * 10})
     with pytest.raises(RuntimeError, match="other inputs"):
         plan.write_plan(root, index, changed)
+
+
+class FakeApi:
+    """The HfApi calls of the upload, with tags and the index repo's files kept in memory."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def create_repo(self, repo_id, **_):
+        self.store["repos"].setdefault(repo_id, {"commit": None, "tags": {}, "files": {}})
+
+    def upload_large_folder(self, repo_id, folder, **_):
+        self.store["repos"][repo_id]["commit"] = f"c-{repo_id}"
+
+    def dataset_info(self, repo_id):
+        return type("Info", (), {"sha": self.store["repos"][repo_id]["commit"]})
+
+    def list_repo_refs(self, repo_id, **_):
+        tags = [type("Tag", (), {"name": n, "target_commit": c}) for n, c in self.store["repos"][repo_id]["tags"].items()]
+        return type("Refs", (), {"tags": tags})
+
+    def create_tag(self, repo_id, tag, revision, **_):
+        self.store["repos"][repo_id]["tags"][tag] = revision
+
+    def create_commit(self, repo_id, operations, **_):
+        repo = self.store["repos"][repo_id]
+        repo["commit"] = f"c{len(self.store['commits'])}"
+        self.store["commits"].append([op.path_in_repo for op in operations])
+        for op in operations:
+            repo["files"][op.path_in_repo] = Path(op.path_or_fileobj).read_bytes()
+        return type("Info", (), {"oid": repo["commit"]})
+
+
+def test_upload_pins_and_tags_every_repo(release, monkeypatch, tmp_path):
+    from oopsie_backend.release import upload
+
+    cfg, root, mirror, index = release
+    plan.write_plan(root, index, cfg)
+    build.build(root, mirror, workers=2)
+    release_index.write_release_index(root, index)
+    store = {"repos": {}, "commits": []}
+    monkeypatch.setattr(upload, "HfApi", lambda: FakeApi(store))
+
+    def download(repo_id, filename, **_):
+        path = tmp_path / "hub" / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(store["repos"][repo_id]["files"][filename])
+        return str(path)
+
+    monkeypatch.setattr(upload, "hf_hub_download", download)
+    upload.upload(root, cfg, workers=1)
+    manifest = json.loads(store["repos"][cfg.index_repo]["files"]["test/release.json"])
+    assert manifest["repos"] == {
+        "train": {f"{ORG}/rel-1": f"c-{ORG}/rel-1", f"{ORG}/rel-2": f"c-{ORG}/rel-2"},
+        "eval": {f"{ORG}/rel-eval-1": f"c-{ORG}/rel-eval-1"},
+    }
+    assert all(r["tags"] == {"test": r["commit"]} for r in store["repos"].values())
+
+    upload.upload(root, cfg, workers=1)
+    assert len(store["commits"]) == 1

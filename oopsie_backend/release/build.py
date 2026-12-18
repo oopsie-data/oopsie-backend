@@ -26,7 +26,7 @@ import h5py
 import polars as pl
 
 from oopsie_backend.common.h5 import _s
-from oopsie_backend.common.progress import Progress
+from oopsie_dataset.progress import Progress
 from oopsie_backend.common.repos import episode_path
 from oopsie_backend.pipeline.registry import files_fingerprint
 from oopsie_backend.release.config import DEFAULT_CONFIG, blurs_dir, load_config, release_root, repo_folder

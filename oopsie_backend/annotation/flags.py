@@ -25,7 +25,7 @@ import polars as pl
 import yaml
 
 from oopsie_backend.annotation.columns import current_records
-from oopsie_backend.common.pools import process_pool
+from oopsie_dataset.pools import process_pool
 from oopsie_backend.common.repos import DEFAULT_DATA_DIR, episode_path
 from oopsie_backend.index.store import DEFAULT_INDEX, KEY, read_index, update_columns
 

@@ -1,6 +1,6 @@
 # Camera names
 
-Episodes name their cameras freely: the same wrist camera appears as `wrist`, `wrist_cam`, `eye_in_hand`, `hand` or `TCP_camera`, and `left` is an exterior camera in one setup and a wrist camera in another. `configs/camera_names.yaml` maps every recorded camera to a unified name, which the index stores in `unified_cameras` and training recipes use for their camera roles ([training data](training-data.md#cameras)).
+Episodes name their cameras freely: the same wrist camera appears as `wrist`, `wrist_cam`, `eye_in_hand`, `hand` or `TCP_camera`, and `left` is an exterior camera in one setup and a wrist camera in another. `configs/camera_names.yaml` maps every recorded camera to a unified name, which the index stores in `unified_cameras` and training recipes use for their camera roles ([training data](training-data.md#recipes-unification-and-formats)).
 
 | Stage | Target | Runs after | Writes |
 |---|---|---|---|

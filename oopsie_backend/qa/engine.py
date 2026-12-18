@@ -9,7 +9,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from oopsie_backend.common.videos import episode_videos
+from oopsie_dataset.videos import episode_videos
 from oopsie_backend.qa.action_qa import METADATA_FIELDS, load_action_state_arrays
 from oopsie_backend.qa.checks.base import Check
 from oopsie_backend.qa.checks.registry import all_checks
