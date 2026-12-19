@@ -5,7 +5,8 @@ local imports of ``configs/imports.yaml``, ``<data_dir>/imports/<name>/``.
 Archive and infra repos (``configs/repositories.yaml``) are not indexed;
 external datasets are indexed as ``external`` with ``public = false``. A file is re-read
 only when its size or modification time changed. File hashes come from the Hub
-listing: ``sha256`` for LFS files and the git object id for all files.
+listing: ``sha256`` for LFS files and the git object id for all files, and a video's size
+where the Hub lists it.
 ``lab_id`` is the canonical name of the h5's ``lab_id`` (``raw_lab_id``) from
 ``configs/lab_ids.yaml``, recomputed on every build so alias changes reach every row.
 ``content_hash`` hashes the action and robot state arrays, so copies of an
@@ -406,6 +407,8 @@ def build_core(
         for video in row.get("videos") or []:
             v = listing.get(video["path"])
             video["sha256"] = v["sha256"] if v else None
+            if v and v["size"] is not None:
+                video["size"] = v["size"]
             video["git_oid"] = v["git_oid"] if v else None
 
     lab_aliases = load_lab_aliases()

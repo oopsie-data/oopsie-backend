@@ -2,9 +2,9 @@
 
 Each episode folder holds ``episode.h5`` and one ``<name>.mp4`` per released camera, named by its
 unified camera name. Videos come from the blur repo where the plan names a blurred replacement,
-else from the mirror; every copy must have the size the plan expects, and a blurred copy its
-sha256. The h5 is a copy of the mirror's whose ``observations/video_paths`` maps each unified
-name to its video and whose robot profile lists the unified names as ``camera_names``.
+else from the mirror. A blurred copy must have the plan's sha256; an original is hashed only when
+its size differs from the plan's. The h5 is a copy of the mirror's whose
+``observations/video_paths`` maps each unified name to its video and whose robot profile lists the unified names as ``camera_names``.
 
 ``episode.h5`` is written last, so an episode folder with it is complete and later runs skip it.
 
@@ -43,14 +43,16 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def copy(src: Path, dst: Path, size: int, sha: str | None = None) -> None:
+def copy(src: Path, dst: Path, size: int, sha: str, always_hash: bool) -> None:
+    """Copy ``src`` to ``dst`` if it has the plan's sha256; without ``always_hash``, a copy of the
+    plan's size is accepted unhashed."""
     if dst.is_file() and dst.stat().st_size == size:
         return
     tmp = dst.with_name(f".{dst.name}.tmp")
     shutil.copyfile(src, tmp)
-    if tmp.stat().st_size != size or (sha is not None and sha256(tmp) != sha):
+    if (always_hash or tmp.stat().st_size != size) and sha256(tmp) != sha:
         tmp.unlink()
-        raise RuntimeError(f"{src} does not match the plan's size or sha256")
+        raise RuntimeError(f"{src} does not match the plan's sha256 (plan size {size}, file size {src.stat().st_size})")
     tmp.replace(dst)
 
 
@@ -77,9 +79,9 @@ def build_episode(row: dict, root: Path, data_dir: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for v in row["release_videos"]:
         if v["blurred_path"]:
-            copy(blurs_dir(root) / v["blurred_path"], out / f"{v['name']}.mp4", v["size"], v["sha256"])
+            copy(blurs_dir(root) / v["blurred_path"], out / f"{v['name']}.mp4", v["size"], v["sha256"], True)
         else:
-            copy(episode_path(data_dir, row["dataset_repo"], v["source_path"]), out / f"{v['name']}.mp4", v["size"])
+            copy(episode_path(data_dir, row["dataset_repo"], v["source_path"]), out / f"{v['name']}.mp4", v["size"], v["sha256"], False)
     tmp = out / f".{H5_NAME}.tmp"
     shutil.copyfile(episode_path(data_dir, row["dataset_repo"], row["repo_path"]), tmp)
     rewrite_h5(tmp, row["release_videos"])
