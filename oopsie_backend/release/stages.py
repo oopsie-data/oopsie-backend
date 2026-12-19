@@ -85,4 +85,4 @@ def release_upload(release_index: str, public_release_config_path: str, release_
     if not use_hub:
         raise ValueError("the upload needs use_hub=true")
     cfg = load_config(Path(public_release_config_path))
-    return upload.upload(release_root(Path(release_dir), cfg), cfg, workers=16)
+    return upload.upload(release_root(Path(release_dir), cfg), cfg)

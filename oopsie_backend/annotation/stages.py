@@ -172,7 +172,7 @@ def annotation_publish(annotation_bundles: str, annotation_config_path: str, dat
     n = str(min(workers, PUBLISH_WORKERS))
     if pipeline.main([*base, "stage", "--workers", n]):
         print("annotation_publish: some episodes could not be packaged; see the log above", file=sys.stderr)
-    check_rc(pipeline.main([*base, "publish", "--workers", n]), "annotation publish")
+    check_rc(pipeline.main([*base, "publish"]), "annotation publish")
     return annotation_bundles
 
 

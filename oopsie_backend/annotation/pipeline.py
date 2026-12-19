@@ -154,11 +154,7 @@ def publish(cfg: PipelineConfig, args: argparse.Namespace) -> int:
         if not api.repo_info(repo, repo_type="dataset").private:
             print(f"error: {repo} is public; make it private before uploading", file=sys.stderr)
             return 1
-    if hasattr(api, "upload_large_folder"):
-        api.upload_large_folder(cfg.repo_id, cfg.stage_dir, repo_type="dataset", num_workers=args.workers)
-    else:
-        # huggingface_hub 2 commits large folders in batches and resumes in upload_folder itself.
-        api.upload_folder(repo_id=cfg.repo_id, folder_path=cfg.stage_dir, repo_type="dataset")
+    api.upload_folder(repo_id=cfg.repo_id, folder_path=cfg.stage_dir, repo_type="dataset")
     current = {(h.folder, h.slot) for h in registry.current()}
     published = {tuple(p.split("/")[:2]) for p in file_ids(api, cfg.repo_id, None) if p.count("/") >= 2}
     stale = sorted(s for s in published if SLOT_RE.fullmatch(s[1]) and s not in current)
@@ -348,8 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("stage")
     p.add_argument("--only", nargs="+", metavar="ANNOTATOR")
     p.add_argument("--workers", type=int, default=4)
-    p = sub.add_parser("publish")
-    p.add_argument("--workers", type=int, default=8)
+    sub.add_parser("publish")
     p = sub.add_parser("pull")
     p.add_argument("--close", action="store_true", help="Close open pull requests after downloading them")
     p = sub.add_parser("collect")

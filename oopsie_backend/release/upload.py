@@ -1,7 +1,7 @@
 """Upload the release folders and the release index to private Hub dataset repos and tag them.
 
 Every repo of the plan is created as a private dataset repo, given a README, uploaded with
-``upload_large_folder``, which resumes an interrupted upload, and tagged with the release name.
+``upload_folder``, which commits in batches and resumes an interrupted upload, and tagged with the release name.
 ``index_repo`` then gets one commit with ``<name>/release_index.parquet`` and
 ``<name>/release.json``, the manifest that pins every release repo to its commit, and that
 commit is tagged with the release name too. A tag that already points at another commit is an
@@ -10,7 +10,7 @@ never changes. The upload refuses unless every planned episode folder is complet
 exists. ``uploaded.json`` is a local copy of the manifest.
 
 Usage:
-    uv run oopsie release upload --release-dir <dir> [--workers 16]
+    uv run oopsie release upload --release-dir <dir>
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def manifest(cfg: ReleaseConfig, commits: dict[str, dict[str, str]], index: Path
     }
 
 
-def upload(root: Path, cfg: ReleaseConfig, workers: int) -> str:
+def upload(root: Path, cfg: ReleaseConfig) -> str:
     plan = read_plan(root).filter(pl.col("release_skip").is_null())
     missing = incomplete(root, plan)
     if missing:
@@ -105,7 +105,7 @@ def upload(root: Path, cfg: ReleaseConfig, workers: int) -> str:
         folder = repo_folder(root, repo_id)
         (folder / "README.md").write_text(readme(cfg, repo_id, labs))
         api.create_repo(repo_id, repo_type="dataset", private=True, exist_ok=True)
-        api.upload_large_folder(repo_id, folder, repo_type="dataset", num_workers=workers)
+        api.upload_folder(repo_id=repo_id, folder_path=folder, repo_type="dataset")
         commit = api.dataset_info(repo_id).sha
         tag(api, repo_id, cfg.name, commit)
         commits[group][repo_id] = commit
@@ -137,10 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--release-dir", type=Path, required=True)
-    parser.add_argument("--workers", type=int, default=16)
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
-    upload(release_root(args.release_dir, cfg), cfg, args.workers)
+    upload(release_root(args.release_dir, cfg), cfg)
     return 0
 
 
